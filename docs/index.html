@@ -125,8 +125,8 @@
 
         <div class="options-row">
           <div class="format-chips">
-            <button type="button" class="chip active" data-format="mp3" id="chipMp3">✓ MP3 · FFmpeg (Default)</button>
-            <button type="button" class="chip" data-format="m4a" id="chipM4a">M4A · Original Opus</button>
+            <button type="button" class="chip active" data-format="mp3" id="chipMp3">✓ MP3 · 192 kbps (All Devices)</button>
+            <button type="button" class="chip" data-format="m4a" id="chipM4a">M4A · Instant Original</button>
             <button type="button" class="chip chip-static" id="chipApiConfig">API Settings</button>
           </div>
           <span class="options-hint">Accepts /s/ · /song/ · /playlist/ · UUID</span>
@@ -289,6 +289,7 @@
     </div>
   </div>
 
+  <script src="vendor/lame.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
