@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SunoDrop — iOS Liquid Glass Suno Downloader</title>
+  <meta name="description" content="Download public Suno single songs and playlists as MP3 or M4A. No login, no cookies, no quota." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Ambient iridescent music orbs for real iOS Liquid Glass refraction -->
+  <div class="ambient-layer" aria-hidden="true">
+    <div class="orb orb-indigo"></div>
+    <div class="orb orb-cyan"></div>
+    <div class="orb orb-rose"></div>
+    <div class="orb orb-violet"></div>
+    <div class="orb orb-aqua"></div>
+    <div class="orb orb-amber"></div>
+  </div>
+
+  <div class="page-shell">
+    <!-- Floating iOS Liquid Glass Navbar -->
+    <header class="glass-nav">
+      <a href="#downloader" class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M2 12h2M6 8v8M10 4v16M14 9v6M18 6v12M22 12h-2" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">SunoDrop</span>
+          <span class="brand-sub">Liquid Glass Edition</span>
+        </div>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#downloader" class="nav-link active">Downloader</a>
+        <a href="#features" class="nav-link">Features</a>
+        <a href="#cli" class="nav-link">CLI Guide</a>
+        <a href="#how" class="nav-link">How It Works</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" id="apiStatusBtn" class="status-pill" title="Configure backend API URL">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusLabel">No Login</span>
+        </button>
+        <a href="https://github.com/Psychosam1998/Suno_WebAPp" target="_blank" rel="noopener" class="github-cta">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.75 2.68 1.24 3.33.95.1-.74.4-1.24.73-1.52-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.15 1.18a10.9 10.9 0 0 1 5.74 0c2.19-1.49 3.15-1.18 3.15-1.18.62 1.58.23 2.75.11 3.04.73.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.38-5.25 5.67.41.35.78 1.05.78 2.12v3.14c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+          </svg>
+          <span class="github-label">GitHub Repo</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Hero Section -->
+    <main id="downloader" class="hero-section">
+      <div class="hero-badge">
+        <span class="sparkle-dot" aria-hidden="true">✦</span>
+        <span>Open Source · MIT License · Psychosam1998/Suno_WebAPp</span>
+      </div>
+
+      <div class="hero-copy">
+        <h1>Download any Suno track.<br />Pure Liquid Glass.</h1>
+        <p class="hero-subtitle">
+          Paste any public <code>/s/</code>, <code>/song/</code>, or <code>/playlist/</code> link to decrypt and save
+          studio-quality MP3 or M4A locally — zero account, zero cookies, zero download limits.
+        </p>
+      </div>
+
+      <!-- Main iOS Liquid Glass Downloader Card -->
+      <section class="glass-card downloader-card" aria-label="Suno downloader">
+        <div class="card-top-bar">
+          <div class="mode-switcher" role="tablist" aria-label="Download mode">
+            <button type="button" class="mode-tab active" data-mode="single" role="tab" aria-selected="true">Single Song</button>
+            <button type="button" class="mode-tab" data-mode="playlist" role="tab" aria-selected="false">Playlist</button>
+            <button type="button" class="mode-tab" data-mode="batch" role="tab" aria-selected="false">Batch Links</button>
+          </div>
+          <div class="engine-tag">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+            <span>Local AES-CTR Decrypt</span>
+          </div>
+        </div>
+
+        <form id="downloadForm" class="input-form" autocomplete="off">
+          <div class="url-input-row" id="singleInputWrap">
+            <svg class="input-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 17H7A5 5 0 0 1 7 7h2" /><path d="M15 7h2a5 5 0 1 1 0 10h-2" /><line x1="8" y1="12" x2="16" y2="12" />
+            </svg>
+            <input
+              id="urlInput"
+              type="text"
+              placeholder="https://suno.com/s/F12yREjoNd3jQjYv"
+              value="https://suno.com/s/F12yREjoNd3jQjYv"
+              aria-label="Suno song or playlist URL"
+            />
+            <div class="input-actions">
+              <button type="button" id="pasteBtn" class="paste-chip">Paste</button>
+              <button type="submit" id="fetchBtn" class="download-btn">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span id="fetchBtnLabel">Fetch Track</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="batch-input-wrap hidden" id="batchInputWrap">
+            <textarea
+              id="batchInput"
+              rows="3"
+              placeholder="Paste one public Suno URL per line (https://suno.com/s/..., /song/..., or UUID)"
+              aria-label="Multiple Suno URLs"
+            ></textarea>
+            <button type="submit" id="batchFetchBtn" class="download-btn batch-submit">Fetch All Links</button>
+          </div>
+        </form>
+
+        <div class="options-row">
+          <div class="format-chips">
+            <button type="button" class="chip active" data-format="mp3" id="chipMp3">✓ MP3 · FFmpeg (Default)</button>
+            <button type="button" class="chip" data-format="m4a" id="chipM4a">M4A · Original Opus</button>
+            <button type="button" class="chip chip-static" id="chipApiConfig">API Settings</button>
+          </div>
+          <span class="options-hint">Accepts /s/ · /song/ · /playlist/ · UUID</span>
+        </div>
+
+        <!-- Inline status / error message -->
+        <div id="feedbackBox" class="feedback-box hidden" role="status" aria-live="polite"></div>
+
+        <!-- Track Results List -->
+        <div id="tracksList" class="tracks-list">
+          <div class="track-strip demo-track">
+            <div class="artwork-tile" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="2.5" /><path d="M12 3v2M12 19v2" />
+              </svg>
+            </div>
+            <div class="track-details">
+              <div class="track-meta-row">
+                <div>
+                  <div class="track-title">Sleep Between Thoughts</div>
+                  <div class="track-sub">Sam · @sv565656 · 3:18 · m4a-opus → mp3</div>
+                </div>
+                <span class="ready-badge">Preview</span>
+              </div>
+              <div class="progress-track"><div class="progress-fill" style="width: 100%"></div></div>
+            </div>
+            <button type="button" class="save-pill" id="demoFetchBtn">Fetch Live</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Mini Liquid Glass Stats Strip -->
+      <div class="stats-strip">
+        <div class="stat-pill">
+          <div class="stat-icon">🔑</div>
+          <div><div class="stat-title">0 Logins</div><div class="stat-sub">No account or cookies</div></div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-icon">🎵</div>
+          <div><div class="stat-title">MP3 &amp; M4A</div><div class="stat-sub">Original Opus stream</div></div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-icon">🔓</div>
+          <div><div class="stat-title">AES-CTR</div><div class="stat-sub">Decrypted on-device</div></div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-icon">🛡️</div>
+          <div><div class="stat-title">403 / 429 Safe</div><div class="stat-sub">Stops politely on limit</div></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Core Capabilities -->
+    <section id="features" class="features-section">
+      <div class="section-header">
+        <div>
+          <div class="eyebrow">CORE CAPABILITIES</div>
+          <h2>Built to stay fast, clean, and reliable</h2>
+        </div>
+        <p class="section-note">Everything runs through the public Suno API — zero login, zero tracking.</p>
+      </div>
+      <div class="features-grid">
+        <article class="glass-card feature-card">
+          <div class="feature-icon tint-cyan">🔗</div>
+          <h3>Single Songs &amp; Playlists</h3>
+          <p>Supports short share links (/s/), canonical song URLs (/song/), playlists (/playlist/), and bare UUIDs — single or batched.</p>
+        </article>
+        <article class="glass-card feature-card">
+          <div class="feature-icon tint-violet">🛡️</div>
+          <h3>Local Mango Decryption</h3>
+          <p>Requests public per-clip keys via /api/mango/rights, unwraps with AES-GCM, decrypts AES-CTR audio, and verifies file headers.</p>
+        </article>
+        <article class="glass-card feature-card">
+          <div class="feature-icon tint-green">✨</div>
+          <h3>Clean &amp; Instant Downloads</h3>
+          <p>Streams decrypted MP3 (via FFmpeg) or original M4A directly to your browser with zero leftover temporary files on the server.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- CLI Guide & How It Works -->
+    <section id="cli" class="cli-grid">
+      <div class="glass-card terminal-card">
+        <div class="terminal-header">
+          <div class="terminal-dots">
+            <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+            <span class="terminal-title">Terminal — Run Locally</span>
+          </div>
+          <button type="button" class="copy-btn" id="copyCliBtn">Copy</button>
+        </div>
+        <pre class="code-block" id="cliCode"><code><span class="c-muted"># 1. Install dependencies (Python 3.9+)</span>
+<span class="c-white">pip install -r requirements.txt</span>
+<span class="c-muted"># 2. Start the full-stack SunoDrop Web App</span>
+<span class="c-cyan">python app.py</span>
+<span class="c-muted"># 3. Open in your browser</span>
+<span class="c-green">http://localhost:5000</span>
+<span class="c-muted"># Or deploy with Docker / Render (render.yaml included)</span></code></pre>
+      </div>
+
+      <div id="how" class="glass-card how-card">
+        <h3>How It Works</h3>
+        <div class="step-item">
+          <div class="step-num">01</div>
+          <div>
+            <h4>Resolve public URL</h4>
+            <p>Short /s/ links follow redirects to a clip UUID; fetches /api/clip/&lt;id&gt; or /api/playlist/&lt;id&gt;.</p>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">02</div>
+          <div>
+            <h4>Decrypt locally</h4>
+            <p>Requests public keys from /api/mango/rights and decrypts the progressive .m4a stream in Python.</p>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">03</div>
+          <div>
+            <h4>Verify &amp; convert</h4>
+            <p>Checks the audio header and converts to crisp MP3 via FFmpeg (or keeps original M4A).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer Pill -->
+    <footer class="footer-pill">
+      <span>SunoDrop · MIT License · Based on <a href="https://github.com/zarigata/sudodownloader" target="_blank" rel="noopener">zarigata/sudodownloader</a></span>
+      <div class="footer-links">
+        <a href="https://github.com/Psychosam1998/Suno_WebAPp" target="_blank" rel="noopener">github.com/Psychosam1998/Suno_WebAPp</a>
+        <span class="muted">Public tracks only</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Mobile Floating iOS Tab Bar -->
+  <nav class="mobile-tab-bar" aria-label="Mobile navigation">
+    <a href="#downloader" class="mob-tab active"><span>⬇</span><span>Drop</span></a>
+    <a href="#features" class="mob-tab"><span>✦</span><span>Features</span></a>
+    <a href="#cli" class="mob-tab"><span>&gt;_</span><span>CLI</span></a>
+    <a href="https://github.com/Psychosam1998/Suno_WebAPp" target="_blank" rel="noopener" class="mob-tab"><span>★</span><span>Repo</span></a>
+  </nav>
+
+  <!-- API Settings Modal (for connecting GitHub Pages to a live Flask backend) -->
+  <div id="apiModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="apiModalTitle">
+    <div class="glass-card modal-card">
+      <div class="modal-head">
+        <h3 id="apiModalTitle">Backend API Settings</h3>
+        <button type="button" id="closeModalBtn" class="close-btn" aria-label="Close">✕</button>
+      </div>
+      <p class="modal-desc">
+        When running locally (<code>python app.py</code>) or on Docker/Render, this connects automatically.
+        On static GitHub Pages, paste your deployed backend URL below (e.g. <code>https://your-app.onrender.com</code>).
+      </p>
+      <input id="apiBaseInput" type="text" class="modal-input" placeholder="Leave blank for same-origin (default)" />
+      <div class="modal-actions">
+        <button type="button" id="resetApiBtn" class="chip">Reset</button>
+        <button type="button" id="saveApiBtn" class="download-btn">Save &amp; Test</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
