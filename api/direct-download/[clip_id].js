@@ -1,4 +1,9 @@
 import { createDecipheriv, createHash } from "node:crypto";
+import { spawn } from "node:child_process";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import ffmpegPath from "ffmpeg-static";
 
 const API_CLIP = "https://studio-api.prod.suno.com/api/clip/";
 const API_RIGHTS = "https://studio-api.prod.suno.com/api/mango/rights";
@@ -119,6 +124,42 @@ function decryptAudio(encrypted, clipId, rights) {
   return Buffer.concat([decipher.update(encrypted), decipher.final()]);
 }
 
+async function convertToMp3(audio, sourceExt) {
+  if (!ffmpegPath) {
+    const error = new Error("FFmpeg binary is unavailable in this Vercel deployment.");
+    error.statusCode = 503;
+    throw error;
+  }
+
+  const dir = await mkdtemp(join(tmpdir(), "sunodrop-"));
+  const inputPath = join(dir, `source.${sourceExt || "m4a"}`);
+  const outputPath = join(dir, "track.mp3");
+
+  try {
+    await writeFile(inputPath, audio);
+    await new Promise((resolve, reject) => {
+      const child = spawn(ffmpegPath, [
+        "-nostdin", "-y", "-hide_banner", "-loglevel", "error",
+        "-i", inputPath, "-vn", "-codec:a", "libmp3lame", "-q:a", "2",
+        "-map_metadata", "-1", outputPath,
+      ], { stdio: ["ignore", "ignore", "pipe"] });
+
+      let stderr = "";
+      child.stderr.on("data", (chunk) => {
+        if (stderr.length < 4000) stderr += chunk.toString();
+      });
+      child.on("error", reject);
+      child.on("close", (code) => {
+        if (code === 0) resolve();
+        else reject(new Error(stderr.trim() || `FFmpeg exited with code ${code}.`));
+      });
+    });
+    return await readFile(outputPath);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
 function isPlayableAudio(data) {
   if (!data || data.length < 12) return false;
   return (
@@ -128,6 +169,8 @@ function isPlayableAudio(data) {
     (data[0] === 0xff && (data[1] & 0xe0) === 0xe0)
   );
 }
+
+export const config = { maxDuration: 300 };
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -167,15 +210,11 @@ export default async function handler(req, res) {
     if (!isPlayableAudio(audio)) audio = decryptAudio(audio, clipId, await fetchRights(clipId));
     if (!isPlayableAudio(audio)) return res.status(502).json({ error: "Decrypted audio failed file validation." });
 
-    const actualExt = media.ext;
-    if (requestedFormat === "mp3" && actualExt !== "mp3") {
-      return res.status(503).json({
-        error: "This Vercel runtime can decrypt the original audio but does not currently have FFmpeg for MP3 conversion. Use format=m4a to download the original M4A audio.",
-        available_format: actualExt,
-      });
+    let outputExt = media.ext;
+    if (requestedFormat === "mp3" && outputExt !== "mp3") {
+      audio = await convertToMp3(audio, outputExt);
+      outputExt = "mp3";
     }
-
-    const outputExt = actualExt;
     const mime =
       outputExt === "mp3" ? "audio/mpeg" :
       outputExt === "wav" ? "audio/wav" : "audio/mp4";
