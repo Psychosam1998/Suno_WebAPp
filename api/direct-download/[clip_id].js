@@ -31,7 +31,6 @@ function pickMedia(clip) {
     const delivery = String(item.delivery || "").toLowerCase();
     if (delivery && delivery !== "progressive") continue;
     if (type.startsWith("video") || type === "mp4") continue;
-
     const extByType = {
       "m4a-opus": "m4a",
       m4a: "m4a",
@@ -46,10 +45,7 @@ function pickMedia(clip) {
 
 async function fetchClip(clipId) {
   const response = await fetch(API_CLIP + clipId, {
-    headers: {
-      ...SUNO_HEADERS,
-      Referer: `https://suno.com/song/${clipId}`,
-    },
+    headers: { ...SUNO_HEADERS, Referer: `https://suno.com/song/${clipId}` },
   });
   if (response.status === 403 || response.status === 429) {
     const error = new Error(`Suno returned HTTP ${response.status}. Please wait and retry.`);
@@ -81,7 +77,6 @@ async function fetchRights(clipId) {
       content_params: { content_id: clipId, content_type: "clip" },
     }),
   });
-
   if (response.status === 403 || response.status === 429) {
     const error = new Error("Suno temporarily blocked the rights request. Please wait and retry.");
     error.statusCode = 429;
@@ -92,7 +87,6 @@ async function fetchRights(clipId) {
     error.statusCode = 502;
     throw error;
   }
-
   const rights = await response.json();
   if (!rights?.key || !rights?.iv || !rights?.glt) {
     const error = new Error("Suno returned incomplete audio decryption data.");
@@ -105,7 +99,6 @@ async function fetchRights(clipId) {
 function unwrap(wrappedBase64, clipId, userKey) {
   const wrapped = Buffer.from(wrappedBase64, "base64");
   if (wrapped.length < 28) throw new Error("Invalid wrapped audio key data.");
-
   const nonce = wrapped.subarray(0, 12);
   const ciphertext = wrapped.subarray(12, -16);
   const tag = wrapped.subarray(-16);
@@ -119,10 +112,10 @@ function decryptAudio(encrypted, clipId, rights) {
   const userKey = createHash("sha256").update(rights.glt, "utf8").digest();
   const key = unwrap(rights.key, clipId, userKey);
   const counter = unwrap(rights.iv, clipId, userKey);
-  if (key.length !== 32 || counter.length !== 16) {
+  if (![16, 24, 32].includes(key.length) || counter.length !== 16) {
     throw new Error("Unexpected audio decryption key dimensions.");
   }
-  const decipher = createDecipheriv("aes-256-ctr", key, counter);
+  const decipher = createDecipheriv(`aes-${key.length * 8}-ctr`, key, counter);
   return Buffer.concat([decipher.update(encrypted), decipher.final()]);
 }
 
@@ -144,15 +137,11 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
 
   if (req.method === "OPTIONS") return res.status(204).end();
-  if (req.method !== "GET") {
-    return res.status(405).json({ error: "Method not allowed." });
-  }
+  if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed." });
 
   const rawId = Array.isArray(req.query?.clip_id) ? req.query.clip_id[0] : req.query?.clip_id;
   const clipId = String(rawId || "").trim().toLowerCase();
-  if (!UUID_RE.test(clipId)) {
-    return res.status(400).json({ error: "Invalid clip ID." });
-  }
+  if (!UUID_RE.test(clipId)) return res.status(400).json({ error: "Invalid clip ID." });
 
   const requestedFormat = String(req.query?.format || "original").toLowerCase();
   if (!["original", "m4a", "mp3"].includes(requestedFormat)) {
@@ -162,15 +151,10 @@ export default async function handler(req, res) {
   try {
     const clip = await fetchClip(clipId);
     const media = pickMedia(clip);
-    if (!media.url) {
-      return res.status(404).json({ error: "No progressive audio is available for this track." });
-    }
+    if (!media.url) return res.status(404).json({ error: "No progressive audio is available for this track." });
 
     const audioResponse = await fetch(media.url, {
-      headers: {
-        ...SUNO_HEADERS,
-        Referer: `https://suno.com/song/${clipId}`,
-      },
+      headers: { ...SUNO_HEADERS, Referer: `https://suno.com/song/${clipId}` },
     });
     if (audioResponse.status === 403 || audioResponse.status === 429) {
       return res.status(429).json({ error: "Suno's audio server temporarily blocked this request. Please retry later." });
@@ -180,13 +164,8 @@ export default async function handler(req, res) {
     }
 
     let audio = Buffer.from(await audioResponse.arrayBuffer());
-    if (!isPlayableAudio(audio)) {
-      const rights = await fetchRights(clipId);
-      audio = decryptAudio(audio, clipId, rights);
-    }
-    if (!isPlayableAudio(audio)) {
-      return res.status(502).json({ error: "Decrypted audio failed file validation." });
-    }
+    if (!isPlayableAudio(audio)) audio = decryptAudio(audio, clipId, await fetchRights(clipId));
+    if (!isPlayableAudio(audio)) return res.status(502).json({ error: "Decrypted audio failed file validation." });
 
     const actualExt = media.ext;
     if (requestedFormat === "mp3" && actualExt !== "mp3") {
@@ -196,7 +175,7 @@ export default async function handler(req, res) {
       });
     }
 
-    const outputExt = requestedFormat === "m4a" ? actualExt : actualExt;
+    const outputExt = actualExt;
     const mime =
       outputExt === "mp3" ? "audio/mpeg" :
       outputExt === "wav" ? "audio/wav" : "audio/mp4";
@@ -205,10 +184,7 @@ export default async function handler(req, res) {
     const fallback = filename.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
 
     res.setHeader("Content-Type", mime);
-    res.setHeader(
-      "Content-Disposition",
-      `attachment; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(filename)}`
-    );
+    res.setHeader("Content-Disposition", `attachment; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(filename)}`);
     res.setHeader("Content-Length", String(audio.length));
     res.setHeader("X-Track-Title", title);
     res.setHeader("X-Download-Format", outputExt);
