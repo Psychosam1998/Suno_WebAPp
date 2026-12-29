@@ -441,6 +441,99 @@ def api_download():
         return jsonify({"error": str(exc)}), 500
 
 
+@app.route("/api/direct-download/<clip_id>", methods=["GET"])
+def api_direct_download(clip_id: str):
+    """Download one public/authorized Suno track using a clickable GET URL.
+
+    Example:
+      /api/direct-download/<song-uuid>?format=mp3
+
+    Audio is fetched and converted on demand; no permanent MP3 copy is stored.
+    """
+    clip_id = (clip_id or "").strip().lower()
+    if not UUID_RE.fullmatch(clip_id):
+        return jsonify({"error": "Invalid clip_id."}), 400
+
+    want_format = (request.args.get("format") or "mp3").strip().lower()
+    if want_format != "mp3":
+        return jsonify({"error": "Only format=mp3 is supported by this direct-download endpoint."}), 400
+
+    session = make_session()
+    try:
+        clip = _get_json(
+            session,
+            API_CLIP.format(cid=clip_id),
+            f"https://suno.com/song/{clip_id}",
+        )
+        media_url, ext = pick_media(clip)
+        if not media_url:
+            return jsonify({"error": "No progressive audio is available for this track."}), 404
+
+        title = sanitize_filename(clip.get("title") or clip_id)
+        audio_response = session.get(
+            media_url,
+            headers={"Referer": f"https://suno.com/song/{clip_id}"},
+            timeout=(CONNECT_TIMEOUT, READ_TIMEOUT),
+        )
+        if audio_response.status_code in (403, 429):
+            raise BlockedError(
+                f"Suno returned HTTP {audio_response.status_code} from the file server."
+            )
+        audio_response.raise_for_status()
+        audio_bytes = audio_response.content
+
+        if not is_playable_audio(audio_bytes):
+            rights = fetch_rights(session, clip_id)
+            audio_bytes = decrypt_bytes(audio_bytes, clip_id, rights)
+
+        if not is_playable_audio(audio_bytes):
+            return jsonify({"error": "Decrypted audio failed header validation."}), 502
+
+        source_ext = (ext or ".m4a").lower()
+        if source_ext != ".mp3":
+            ffmpeg = find_ffmpeg()
+            if not ffmpeg:
+                return jsonify({
+                    "error": "MP3 conversion is unavailable on this backend. Install FFmpeg or use the downloader website to save the original audio."
+                }), 503
+
+            with tempfile.TemporaryDirectory() as tmpdir:
+                source_path = Path(tmpdir) / f"source{source_ext}"
+                output_path = Path(tmpdir) / "track.mp3"
+                source_path.write_bytes(audio_bytes)
+                conversion = subprocess.run(
+                    [
+                        ffmpeg, "-y", "-loglevel", "error", "-i", str(source_path),
+                        "-codec:a", "libmp3lame", "-q:a", "2", str(output_path),
+                    ],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                )
+                if conversion.returncode != 0 or not output_path.exists():
+                    return jsonify({"error": "FFmpeg could not convert this track to MP3."}), 502
+                mp3_bytes = output_path.read_bytes()
+        else:
+            mp3_bytes = audio_bytes
+
+        response = send_file(
+            io.BytesIO(mp3_bytes),
+            mimetype="audio/mpeg",
+            as_attachment=True,
+            download_name=f"{title}.mp3",
+        )
+        response.headers["X-Track-Title"] = title
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    except BlockedError as exc:
+        return jsonify({"error": str(exc)}), 429
+    except NotFoundError as exc:
+        return jsonify({"error": str(exc)}), 404
+    except Exception as exc:
+        app.logger.exception("Direct Suno MP3 download failed")
+        return jsonify({"error": str(exc) or "Direct download failed."}), 500
+
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "5000"))
     print(f"\n  SunoDrop Web App running at http://localhost:{port}")
