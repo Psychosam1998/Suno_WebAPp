@@ -31,7 +31,16 @@ GitHub Pages serves the static iOS Liquid Glass frontend (`docs/`). To power liv
 |---|---|---|
 | `/api/health` | `GET` | Health check and FFmpeg availability |
 | `/api/resolve` | `POST` | Resolve `/s/`, `/song/`, `/playlist/`, or bare UUID links |
-| `/api/download` | `POST` | Download, decrypt (AES-GCM + AES-CTR), and return MP3 or M4A |
+| `/api/download` | `POST` | Existing website download flow; returns MP3 or M4A as an attachment |
+| `/api/direct-download/<song_id>?format=mp3` | `GET` | Clickable, on-demand MP3 download for one public/authorized song; requires FFmpeg when the source is not already MP3 |
+
+The direct-download endpoint creates the MP3 on demand and streams it as an attachment; it does **not** store a permanent copy. Example (replace the base URL and song ID):
+
+```text
+https://YOUR-BACKEND.example.com/api/direct-download/YOUR-SONG-UUID?format=mp3
+```
+
+The Flask backend must be deployed with FFmpeg enabled (the included Dockerfile installs FFmpeg). The existing `POST /api/download` endpoint and website frontend remain unchanged.
 
 ## Features
 
