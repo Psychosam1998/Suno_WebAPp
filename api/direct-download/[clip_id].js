@@ -186,7 +186,7 @@ export default async function handler(req, res) {
     res.setHeader("Content-Type", mime);
     res.setHeader("Content-Disposition", `attachment; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(filename)}`);
     res.setHeader("Content-Length", String(audio.length));
-    res.setHeader("X-Track-Title", title);
+    res.setHeader("X-Track-Title", title.replace(/[^\\x20-\\x7e]/g, "_"));
     res.setHeader("X-Download-Format", outputExt);
     return res.status(200).send(audio);
   } catch (error) {
