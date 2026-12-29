@@ -3,5 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "SunoDrop — iOS Liquid Glass Suno downloader (Vercel serverless + Web Crypto)"
+  "description": "SunoDrop — iOS Liquid Glass Suno downloader (Vercel serverless + Web Crypto)",
+  "dependencies": {
+    "ffmpeg-static": "5.2.0"
+  }
 }
